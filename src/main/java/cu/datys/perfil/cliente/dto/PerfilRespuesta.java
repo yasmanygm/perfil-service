@@ -19,7 +19,6 @@ public record PerfilRespuesta(
         PersonaDto persona,
         NucleoDto nucleo,
         JsonNode deudas,
-        List<ImpuestoDto> impuestos,
         Resumen resumen,
         Map<String, Fuente> fuentes,
         List<String> avisos) {

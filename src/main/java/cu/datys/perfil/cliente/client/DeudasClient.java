@@ -6,7 +6,10 @@ import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 
-/** Cliente del servicio de deudas/impuestos (se integra con el CI de la persona). */
+/**
+ * Cliente del servicio de deudas. Solo se usa la operación de consultar las
+ * deudas por carnet de identidad, que se integra con el CI de la persona.
+ */
 @Service
 public class DeudasClient {
 
@@ -24,24 +27,8 @@ public class DeudasClient {
                 null, destinos, userId, xRoadId);
     }
 
-    public RespuestaApi<String> impuestos(Destinos destinos, String userId, String xRoadId) {
-        return http.invoke(ServicioDestino.DEUDAS, "GET", endpoints.impuestos(), null, destinos, userId, xRoadId);
-    }
-
-    public RespuestaApi<String> health(Destinos destinos, String userId, String xRoadId) {
-        return http.invoke(ServicioDestino.DEUDAS, "GET", endpoints.health(), null, destinos, userId, xRoadId);
-    }
-
     public String urlConsultar(String carnetIdentidad, Destinos destinos) {
         return http.urlPara(ServicioDestino.DEUDAS, rutaConsultar(carnetIdentidad), destinos);
-    }
-
-    public String urlImpuestos(Destinos destinos) {
-        return http.urlPara(ServicioDestino.DEUDAS, endpoints.impuestos(), destinos);
-    }
-
-    public String urlHealth(Destinos destinos) {
-        return http.urlPara(ServicioDestino.DEUDAS, endpoints.health(), destinos);
     }
 
     private String rutaConsultar(String carnetIdentidad) {

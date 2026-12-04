@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.0 — 2026-12-04
+
+La integración queda reducida a los tres endpoints que usa el perfil; los
+demás endpoints documentados en los OpenAPI dejan de usarse. La integración
+con X-Road se mantiene completa (cliente validado, cabeceras, TLS/mTLS y
+ejemplos HTTP/HTTPS).
+
+- Solo se usan `GET /api/personas/{ci}`, `GET /api/nucleos/{nucleoId}` y
+  `GET /api/deudas/{carnetIdentidad}`. Retirados: espejos de personas,
+  núcleos y deudas, listados, registro de nacidos, notificación de
+  nacimiento, catálogo de impuestos (`?impuestos=true` incluido), stats y
+  salud agregadas e invocador genérico.
+- Endpoints locales resultantes: `GET /api/perfil/{ci}`, `GET /api/config`
+  y `GET /api/health` (salud local, sin llamar a los destinos).
+- Configuración simplificada: cada servicio declara solo su endpoint
+  (`obtener`, `buscar`, `consultar`) en `perfil-service.yml` y en los
+  ejemplos X-Road.
+- Corrección: `resumen.registrosDeuda` ahora es 0 sin deuda y 1 con deuda
+  (antes contaba los campos del objeto de respuesta).
+- Consola web renovada: diseño moderno con tarjetas de persona/núcleo/
+  deudas, fuentes con estado, visor JSON con copiar/descargar, destinos y
+  X-Road-UserId editables, panel de configuración y el listado temporal de
+  perfiles adicionados (sin persistencia).
+- Despliegue: `java -jar perfil-service-1.1.0.jar`.
+
 ## 1.0.0 — 2026-12-04
 
 Primera versión con la lógica de integración del perfil, desde la

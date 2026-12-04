@@ -1,7 +1,5 @@
 package cu.datys.perfil.cliente.controller;
 
-import cu.datys.perfil.cliente.client.DeudasClient;
-import cu.datys.perfil.cliente.client.NucleosClient;
 import cu.datys.perfil.cliente.client.PersonasClient;
 import cu.datys.perfil.cliente.client.RespuestaApi;
 import cu.datys.perfil.cliente.client.ServicioHttpClient;
@@ -16,11 +14,11 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,28 +38,40 @@ class ServicioControllerTest {
     @MockBean
     PersonasClient personas;
     @MockBean
-    NucleosClient nucleos;
-    @MockBean
-    DeudasClient deudas;
-    @MockBean
     PerfilService perfilService;
 
     @Test
     void configDevuelveTresServicios() throws Exception {
         when(perfilService.configuracion()).thenReturn(new ConfiguracionRespuesta(
-                "1.0.0",
-                Map.of("personas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8083", Map.of()),
-                        "nucleos", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8085", Map.of()),
-                        "deudas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:7000", Map.of())),
+                "1.1.0",
+                Map.of("personas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8083",
+                                Map.of("obtener", "/api/personas/{ci}")),
+                        "nucleos", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8085",
+                                Map.of("buscar", "/api/nucleos/{nucleoId}")),
+                        "deudas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:7000",
+                                Map.of("consultar", "/api/deudas/{carnetIdentidad}"))),
                 "5s", "15s",
                 new ConfiguracionRespuesta.XRoad(false, "", ""),
                 new ConfiguracionRespuesta.Tls(false, false, "PKCS12", false, "PKCS12")));
         mvc.perform(get("/api/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value("1.0.0"))
+                .andExpect(jsonPath("$.version").value("1.1.0"))
                 .andExpect(jsonPath("$.servicios.personas.baseUrl").value("http://172.24.36.4:8083"))
+                .andExpect(jsonPath("$.servicios.personas.endpoints.obtener").value("/api/personas/{ci}"))
                 .andExpect(jsonPath("$.servicios.nucleos.baseUrl").value("http://172.24.36.4:8085"))
                 .andExpect(jsonPath("$.servicios.deudas.baseUrl").value("http://172.24.36.4:7000"));
+    }
+
+    @Test
+    void healthEsLocalSinLlamarDestinos() throws Exception {
+        Map<String, Object> salud = new LinkedHashMap<>();
+        salud.put("estado", "OK");
+        salud.put("version", "1.1.0");
+        when(perfilService.saludLocal()).thenReturn(salud);
+        mvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("OK"))
+                .andExpect(jsonPath("$.version").value("1.1.0"));
     }
 
     @Test
@@ -70,7 +80,7 @@ class ServicioControllerTest {
                 .thenReturn("http://personas:8083/api/personas/85031234567");
         PersonaDto persona = new PersonaDto("85031234567", "Ana", "F", null, null, null,
                 "La Habana", "Plaza", "N1", "Pérez", "Ruiz", null);
-        PerfilRespuesta perfil = new PerfilRespuesta("85031234567", persona, null, null, null,
+        PerfilRespuesta perfil = new PerfilRespuesta("85031234567", persona, null, null,
                 new PerfilRespuesta.Resumen("Ana Pérez Ruiz", "N1", false, null, null, "OK", 0),
                 Map.of("personas", new PerfilRespuesta.Fuente("OK", 200,
                                 "http://personas:8083/api/personas/85031234567", null),
@@ -79,7 +89,7 @@ class ServicioControllerTest {
                         "deudas", new PerfilRespuesta.Fuente("OK", 200,
                                 "http://deudas:7000/api/deudas/85031234567", null)),
                 List.of());
-        when(perfilService.consultarPerfil(eq("85031234567"), anyBoolean(), any(), any(), any()))
+        when(perfilService.consultarPerfil(eq("85031234567"), any(), any(), any()))
                 .thenReturn(new PerfilService.ResultadoPerfil(perfil, null));
         mvc.perform(get("/api/perfil/85031234567"))
                 .andExpect(status().isOk())
@@ -94,11 +104,28 @@ class ServicioControllerTest {
     @Test
     void perfilPropaga404DePersonas() throws Exception {
         when(personas.urlObtener(eq("000"), any())).thenReturn("http://personas:8083/api/personas/000");
-        when(perfilService.consultarPerfil(eq("000"), anyBoolean(), any(), any(), any()))
+        when(perfilService.consultarPerfil(eq("000"), any(), any(), any()))
                 .thenReturn(new PerfilService.ResultadoPerfil(null,
                         new RespuestaApi<>(404, "{\"error\":\"no existe\"}", new HttpHeaders())));
         mvc.perform(get("/api/perfil/000"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("{\"error\":\"no existe\"}"));
+    }
+
+    @Test
+    void endpointsRetiradosDevuelven404() throws Exception {
+        mvc.perform(get("/api/personas")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/personas/85031234567")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/nucleos")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/nucleos/N1")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/deudas/85031234567")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/impuestos")).andExpect(status().isNotFound());
+        // /api/perfil/stats ya no existe como endpoint: "stats" se trata como un CI
+        // y personas responde 404, que se propaga.
+        when(personas.urlObtener(eq("stats"), any())).thenReturn("http://personas:8083/api/personas/stats");
+        when(perfilService.consultarPerfil(eq("stats"), any(), any(), any()))
+                .thenReturn(new PerfilService.ResultadoPerfil(null,
+                        new RespuestaApi<>(404, "{\"error\":\"no existe\"}", new HttpHeaders())));
+        mvc.perform(get("/api/perfil/stats")).andExpect(status().isNotFound());
     }
 }

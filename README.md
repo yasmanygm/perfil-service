@@ -1,7 +1,7 @@
 # perfil-service
 
 Web de consulta de perfil con integración X-Road. Al consultar un CI, el
-servicio integra inicialmente tres servicios:
+servicio integra tres servicios usando solo tres endpoints:
 
 1. **Personas** (`http://172.24.36.4:8083`): obtiene la persona por CI
    (fuente principal; si no existe, se propaga su error).
@@ -11,8 +11,10 @@ servicio integra inicialmente tres servicios:
    `https://srv-bcc.gob.cu`): consulta las deudas con el CI.
 
 Si núcleos o deudas fallan, el perfil se devuelve parcial con avisos y el
-estado de cada fuente. La documentación OpenAPI integrada está en
-[`openapi/`](openapi/): `personas.json`, `nucleos.json` y `deudas.json`.
+estado de cada fuente. Los demás endpoints documentados en los OpenAPI
+(listados, stats, registro de nacidos, impuestos…) no se usan. La
+documentación OpenAPI integrada está en [`openapi/`](openapi/):
+`personas.json`, `nucleos.json` y `deudas.json`.
 
 Spring Boot 3.3.5 / Java 17, JAR ejecutable, consola en `/`,
 `GET /api/config`, cabeceras `X-Upstream-Url`, modo X-Road y TLS, como en
@@ -20,37 +22,30 @@ Spring Boot 3.3.5 / Java 17, JAR ejecutable, consola en `/`,
 
 ## Consola web
 
-En `/`: campo de CI para consultar el perfil integrado (tarjetas de
-persona, núcleo y deudas, fuentes y visor JSON), destinos editables por
-servicio, listados rápidos y botones de impuestos/stats/health.
+En `/`: consola moderna con campo de CI para consultar el perfil integrado
+(tarjetas de persona, núcleo y deudas con iconos, fuentes con estado,
+avisos y visor JSON con copiar/descargar), destinos editables por servicio
+y X-Road-UserId del operador, panel de configuración efectiva y botón de
+health local.
 
 **Listado temporal de perfiles adicionados:** tras consultar un perfil,
 «Adicionar a la lista» lo añade a una tabla inferior de la página (CI,
 nombre, núcleo, miembros, dieta, deudas, provincia/municipio), con «Ver»,
 «Quitar» y «Vaciar lista». Es solo para pruebas y **sin persistencia**:
 vive en la memoria de la página; al refrescar, los datos adicionados se
-pierden. Desde el listado de personas, «Consultar y adicionar» hace la
-consulta integrada y añade la fila en un paso.
+pierden.
 
 ## Operaciones
 
 | Método | Ruta local | Qué hace |
 | --- | --- | --- |
-| GET | `/api/perfil/{ci}` | **Perfil integrado**: persona + núcleo (nucleoId) + deudas (CI). `?impuestos=true` añade el catálogo |
-| GET | `/api/perfil/stats` | Stats agregadas de personas y núcleos |
-| GET | `/api/personas/{ci}` | Persona por CI (espejo) |
-| GET | `/api/personas` | Listado de personas |
-| POST | `/api/personas/{ciPadre}/nacido` | Registrar nacido (espejo) |
-| GET | `/api/personas/stats` | Stats de personas |
-| GET | `/api/nucleos/{nucleoId}` | Núcleo por nucleoId (espejo) |
-| GET | `/api/nucleos` | Listado de núcleos |
-| POST | `/api/nucleos/nacimiento` | Notificar nacimiento (espejo) |
-| GET | `/api/nucleos/stats` | Stats de núcleos |
-| GET | `/api/deudas/{carnetIdentidad}` | Deudas por CI (espejo) |
-| GET | `/api/impuestos` | Catálogo de impuestos |
-| GET | `/api/health` | Salud agregada de los tres servicios |
+| GET | `/api/perfil/{ci}` | **Perfil integrado**: persona + núcleo (nucleoId) + deudas (CI) |
+| GET | `/api/health` | Salud local del servicio (no llama a los destinos) |
 | GET | `/api/config` | Configuración efectiva (sin contraseñas) |
-| POST | `/api/invoke` | Invocador genérico de diagnóstico `{servicio, method, path, body}` |
+
+Endpoints de los servicios destino que se usan (uno por servicio):
+`GET /api/personas/{ci}`, `GET /api/nucleos/{nucleoId}` y
+`GET /api/deudas/{carnetIdentidad}`.
 
 La respuesta del perfil incluye `persona`, `nucleo`, `deudas`, `resumen`
 (nombre completo, miembros, dieta, estado de deudas), `fuentes` (estado y
@@ -68,7 +63,7 @@ Requiere Java 17 o superior. La configuración se toma del archivo externo
 **`perfil-service.yml`** junto al JAR (o en `./config/perfil-service.yml`):
 
 ```bash
-java -jar perfil-service-1.0.0.jar
+java -jar perfil-service-1.1.0.jar
 ```
 
 Abre `http://localhost:8080`. Edita `perfil-service.yml` para cambiar
@@ -90,7 +85,7 @@ Archivos incluidos:
 | `perfil.api.servicios.personas.base-url` | `http://172.24.36.4:8083` | Servicio de personas (en X-Road, su URL `/r1/...`) |
 | `perfil.api.servicios.nucleos.base-url` | `http://172.24.36.4:8085` | Servicio de núcleos |
 | `perfil.api.servicios.deudas.base-url` | `http://172.24.36.4:7000` | Servicio de deudas (producción: `https://srv-bcc.gob.cu`) |
-| `perfil.api.servicios.*.endpoints.*` | rutas del OpenAPI | Rutas de cada operación (los `{ci}`, `{nucleoId}` etc. se sustituyen) |
+| `perfil.api.servicios.*.endpoints.*` | rutas del OpenAPI | Ruta del endpoint usado por servicio (`obtener`, `buscar`, `consultar`; los `{ci}`, `{nucleoId}` etc. se sustituyen) |
 | `perfil.api.connect-timeout` / `read-timeout` | `5s` / `15s` | Tiempos de espera |
 | `perfil.api.x-road.enabled` | `false` | Activa cabeceras X-Road |
 | `perfil.api.x-road.client` | *(vacío)* | `X-Road-Client`: instancia/clase/código[/subsistema] |
@@ -116,8 +111,8 @@ errores.
   estado y cuerpo.
 - Núcleo o deudas con error/sin conexión: perfil parcial con `avisos` y el
   estado en `fuentes` (la consulta del perfil responde 200).
-- Espejos: errores HTTP del destino propagados; sin conexión o TLS
-  fallido, `502`; URL/método/ruta/parámetro no válidos, `400`.
+- Sin conexión o TLS fallido hacia personas: `502`; URL o parámetro no
+  válidos: `400`.
 
 ## Compilación
 

@@ -1,7 +1,6 @@
 package cu.datys.perfil.cliente.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cu.datys.perfil.cliente.client.DeudasClient;
@@ -13,7 +12,6 @@ import cu.datys.perfil.cliente.client.ServicioDestino;
 import cu.datys.perfil.cliente.client.ServicioHttpClient;
 import cu.datys.perfil.cliente.config.ApiProperties;
 import cu.datys.perfil.cliente.dto.ConfiguracionRespuesta;
-import cu.datys.perfil.cliente.dto.ImpuestoDto;
 import cu.datys.perfil.cliente.dto.NucleoDto;
 import cu.datys.perfil.cliente.dto.PerfilRespuesta;
 import cu.datys.perfil.cliente.dto.PersonaDto;
@@ -29,11 +27,12 @@ import java.util.Map;
 /**
  * Lógica de integración del perfil.
  *
- * <p>Consultar un perfil por CI: 1) persona en el servicio de personas
- * (fuente principal; su error se propaga), 2) núcleo con el
- * {@code nucleoId} de la persona, 3) deudas con el CI. Si núcleos o deudas
- * fallan, el perfil se devuelve parcial con avisos, para que la web muestre
- * lo que sí se pudo integrar.
+ * <p>Consultar un perfil por CI usa solo tres endpoints: 1) obtener la
+ * persona en el servicio de personas (fuente principal; su error se
+ * propaga), 2) buscar el núcleo con el {@code nucleoId} de la persona,
+ * 3) consultar las deudas con el CI. Si núcleos o deudas fallan, el perfil
+ * se devuelve parcial con avisos, para que la web muestre lo que sí se pudo
+ * integrar.
  */
 @Service
 public class PerfilService {
@@ -60,8 +59,7 @@ public class PerfilService {
         }
     }
 
-    public ResultadoPerfil consultarPerfil(String ci, boolean incluirImpuestos,
-                                           Destinos destinos, String userId, String xRoadId) {
+    public ResultadoPerfil consultarPerfil(String ci, Destinos destinos, String userId, String xRoadId) {
         String ciLimpio = ci == null ? "" : ci.trim();
         if (ciLimpio.isBlank()) {
             throw new IllegalArgumentException("El CI es obligatorio para consultar el perfil");
@@ -79,9 +77,6 @@ public class PerfilService {
 
         NucleoDto nucleo = integrarNucleo(persona, destinos, userId, xRoadId, fuentes, avisos);
         JsonNode deudasNode = integrarDeudas(ciLimpio, destinos, userId, xRoadId, fuentes, avisos);
-        List<ImpuestoDto> impuestos = incluirImpuestos
-                ? integrarImpuestos(destinos, userId, xRoadId, fuentes, avisos)
-                : null;
 
         PerfilRespuesta.Resumen resumen = new PerfilRespuesta.Resumen(
                 nombreCompleto(persona),
@@ -94,7 +89,7 @@ public class PerfilService {
 
         PerfilRespuesta perfil = new PerfilRespuesta(
                 persona.ci() != null ? persona.ci() : ciLimpio,
-                persona, nucleo, deudasNode, impuestos, resumen, fuentes, avisos);
+                persona, nucleo, deudasNode, resumen, fuentes, avisos);
         return new ResultadoPerfil(perfil, null);
     }
 
@@ -148,53 +143,16 @@ public class PerfilService {
         }
     }
 
-    private List<ImpuestoDto> integrarImpuestos(Destinos destinos, String userId, String xRoadId,
-                                                Map<String, PerfilRespuesta.Fuente> fuentes, List<String> avisos) {
-        String url = deudas.urlImpuestos(destinos);
-        try {
-            RespuestaApi<String> respuesta = deudas.impuestos(destinos, userId, xRoadId);
-            if (!respuesta.esExitosa()) {
-                fuentes.put("impuestos", new PerfilRespuesta.Fuente("ERROR", respuesta.status(), url,
-                        resumir(respuesta.cuerpo())));
-                avisos.add("El catálogo de impuestos respondió HTTP " + respuesta.status() + ".");
-                return null;
-            }
-            List<ImpuestoDto> lista = mapper.readValue(respuesta.cuerpo(), new TypeReference<>() {
-            });
-            fuentes.put("impuestos", new PerfilRespuesta.Fuente("OK", respuesta.status(), url, null));
-            return lista;
-        } catch (ApiNoDisponibleException e) {
-            fuentes.put("impuestos", new PerfilRespuesta.Fuente("NO_DISPONIBLE", 502, url, e.getMessage()));
-            avisos.add("No se pudo conectar con el catálogo de impuestos.");
-            return null;
-        } catch (JsonProcessingException e) {
-            fuentes.put("impuestos", new PerfilRespuesta.Fuente("ERROR", 502, url,
-                    "Respuesta de impuestos no es JSON válido"));
-            avisos.add("El catálogo de impuestos devolvió una respuesta ilegible.");
-            return null;
-        }
-    }
-
-    /** Salud agregada de los tres servicios destino. */
-    public Map<String, Object> salud(Destinos destinos, String userId, String xRoadId) {
-        Map<String, Object> resultado = new LinkedHashMap<>();
-        resultado.put("personas", saludDe(() -> personas.health(destinos, userId, xRoadId),
-                personas.urlHealth(destinos)));
-        resultado.put("nucleos", saludDe(() -> nucleos.health(destinos, userId, xRoadId),
-                nucleos.urlHealth(destinos)));
-        resultado.put("deudas", saludDe(() -> deudas.health(destinos, userId, xRoadId),
-                deudas.urlHealth(destinos)));
-        return resultado;
-    }
-
-    /** Estadísticas agregadas de personas y núcleos. */
-    public Map<String, Object> stats(Destinos destinos, String userId, String xRoadId) {
-        Map<String, Object> resultado = new LinkedHashMap<>();
-        resultado.put("personas", statsDe(() -> personas.stats(destinos, userId, xRoadId),
-                personas.urlStats(destinos)));
-        resultado.put("nucleos", statsDe(() -> nucleos.stats(destinos, userId, xRoadId),
-                nucleos.urlStats(destinos)));
-        return resultado;
+    /** Salud local del servicio (no llama a los servicios destino). */
+    public Map<String, Object> saludLocal() {
+        Map<String, Object> salud = new LinkedHashMap<>();
+        salud.put("estado", "OK");
+        salud.put("version", http.version());
+        salud.put("servicios", Map.of(
+                "personas", http.baseConfigurada(ServicioDestino.PERSONAS),
+                "nucleos", http.baseConfigurada(ServicioDestino.NUCLEOS),
+                "deudas", http.baseConfigurada(ServicioDestino.DEUDAS)));
+        return salud;
     }
 
     public ConfiguracionRespuesta configuracion() {
@@ -202,23 +160,13 @@ public class PerfilService {
         Map<String, ConfiguracionRespuesta.Servicio> servicios = new LinkedHashMap<>();
         servicios.put("personas", new ConfiguracionRespuesta.Servicio(
                 p.servicios().personas().baseUrl(),
-                Map.of("registrarNacido", p.servicios().personas().endpoints().registrarNacido(),
-                        "listar", p.servicios().personas().endpoints().listar(),
-                        "obtener", p.servicios().personas().endpoints().obtener(),
-                        "stats", p.servicios().personas().endpoints().stats(),
-                        "health", p.servicios().personas().endpoints().health())));
+                Map.of("obtener", p.servicios().personas().endpoints().obtener())));
         servicios.put("nucleos", new ConfiguracionRespuesta.Servicio(
                 p.servicios().nucleos().baseUrl(),
-                Map.of("notificarNacimiento", p.servicios().nucleos().endpoints().notificarNacimiento(),
-                        "listar", p.servicios().nucleos().endpoints().listar(),
-                        "buscar", p.servicios().nucleos().endpoints().buscar(),
-                        "stats", p.servicios().nucleos().endpoints().stats(),
-                        "health", p.servicios().nucleos().endpoints().health())));
+                Map.of("buscar", p.servicios().nucleos().endpoints().buscar())));
         servicios.put("deudas", new ConfiguracionRespuesta.Servicio(
                 p.servicios().deudas().baseUrl(),
-                Map.of("consultar", p.servicios().deudas().endpoints().consultar(),
-                        "impuestos", p.servicios().deudas().endpoints().impuestos(),
-                        "health", p.servicios().deudas().endpoints().health())));
+                Map.of("consultar", p.servicios().deudas().endpoints().consultar())));
         return new ConfiguracionRespuesta(
                 http.version(), servicios,
                 formato(p.connectTimeout()), formato(p.readTimeout()),
@@ -226,45 +174,6 @@ public class PerfilService {
                 new ConfiguracionRespuesta.Tls(p.tls().autoAcceptCertificates(),
                         p.tls().trustStore() != null, p.tls().trustStoreType(),
                         p.tls().keyStore() != null, p.tls().keyStoreType()));
-    }
-
-    public String urlServicio(ServicioDestino servicio, String path, Destinos destinos) {
-        return http.urlPara(servicio, path, destinos);
-    }
-
-    private interface Llamada {
-        RespuestaApi<String> ejecutar();
-    }
-
-    private Map<String, Object> saludDe(Llamada llamada, String url) {
-        Map<String, Object> detalle = new LinkedHashMap<>();
-        detalle.put("url", url);
-        try {
-            RespuestaApi<String> respuesta = llamada.ejecutar();
-            detalle.put("estado", respuesta.esExitosa() ? "OK" : "ERROR");
-            detalle.put("httpStatus", respuesta.status());
-            detalle.put("respuesta", nodoOTexto(respuesta.cuerpo()));
-        } catch (ApiNoDisponibleException e) {
-            detalle.put("estado", "NO_DISPONIBLE");
-            detalle.put("httpStatus", 502);
-            detalle.put("respuesta", e.getMessage());
-        }
-        return detalle;
-    }
-
-    private Map<String, Object> statsDe(Llamada llamada, String url) {
-        return saludDe(llamada, url);
-    }
-
-    private Object nodoOTexto(String cuerpo) {
-        if (cuerpo == null || cuerpo.isBlank()) {
-            return null;
-        }
-        try {
-            return mapper.readTree(cuerpo);
-        } catch (JsonProcessingException e) {
-            return cuerpo;
-        }
     }
 
     private <T> T leer(String cuerpo, Class<T> tipo, String servicio) {
@@ -285,6 +194,11 @@ public class PerfilService {
         }
     }
 
+    /**
+     * Registros de deuda según la respuesta del servicio: arreglo → su
+     * tamaño; objeto con {@code tieneDeuda} → 1 si tiene deuda, 0 si no;
+     * cualquier otro objeto → 1.
+     */
     private Integer contarRegistros(JsonNode deudasNode) {
         if (deudasNode == null || deudasNode.isNull()) {
             return null;
@@ -293,7 +207,11 @@ public class PerfilService {
             return deudasNode.size();
         }
         if (deudasNode.isObject()) {
-            return deudasNode.size();
+            JsonNode tieneDeuda = deudasNode.get("tieneDeuda");
+            if (tieneDeuda != null && tieneDeuda.isBoolean()) {
+                return tieneDeuda.asBoolean() ? 1 : 0;
+            }
+            return 1;
         }
         return 1;
     }

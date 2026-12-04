@@ -7,11 +7,12 @@ import java.time.Duration;
 /**
  * Configuración de perfil-service (prefijo {@code perfil.api}).
  *
- * <p>La lógica inicial integra tres servicios: <b>personas</b> (perfil base
- * por CI), <b>núcleos</b> (se consulta con el {@code nucleoId} de la persona)
- * y <b>deudas</b> (se consulta con el CI). Cada servicio tiene su URL base y
- * sus rutas configurables en {@code perfil-service.yml}; en modo X-Road cada
- * base pasa a ser la URL {@code /r1/...} de su servicio en el SS consumidor.
+ * <p>La integración usa solo tres endpoints documentados: <b>personas</b>
+ * (obtener la persona por CI, fuente principal), <b>núcleos</b> (buscar el
+ * núcleo con el {@code nucleoId} de la persona) y <b>deudas</b> (consultar
+ * con el CI). Cada servicio tiene su URL base y su ruta configurable en
+ * {@code perfil-service.yml}; en modo X-Road cada base pasa a ser la URL
+ * {@code /r1/...} de su servicio en el SS consumidor.
  */
 @ConfigurationProperties(prefix = "perfil.api")
 public record ApiProperties(
@@ -57,18 +58,13 @@ public record ApiProperties(
         public Personas {
             baseUrl = conDefecto(baseUrl, "http://172.24.36.4:8083");
             if (endpoints == null) {
-                endpoints = new Endpoints(null, null, null, null, null);
+                endpoints = new Endpoints(null);
             }
         }
 
-        public record Endpoints(String registrarNacido, String listar, String obtener,
-                                String stats, String health) {
+        public record Endpoints(String obtener) {
             public Endpoints {
-                registrarNacido = conPlaceholder(registrarNacido, "/api/personas/{ciPadre}/nacido", "{ciPadre}");
-                listar = conDefecto(listar, "/api/personas");
                 obtener = conPlaceholder(obtener, "/api/personas/{ci}", "{ci}");
-                stats = conDefecto(stats, "/api/personas/stats");
-                health = conDefecto(health, "/api/health");
             }
         }
     }
@@ -77,18 +73,13 @@ public record ApiProperties(
         public Nucleos {
             baseUrl = conDefecto(baseUrl, "http://172.24.36.4:8085");
             if (endpoints == null) {
-                endpoints = new Endpoints(null, null, null, null, null);
+                endpoints = new Endpoints(null);
             }
         }
 
-        public record Endpoints(String notificarNacimiento, String listar, String buscar,
-                                String stats, String health) {
+        public record Endpoints(String buscar) {
             public Endpoints {
-                notificarNacimiento = conDefecto(notificarNacimiento, "/api/nucleos/nacimiento");
-                listar = conDefecto(listar, "/api/nucleos");
                 buscar = conPlaceholder(buscar, "/api/nucleos/{nucleoId}", "{nucleoId}");
-                stats = conDefecto(stats, "/api/nucleos/stats");
-                health = conDefecto(health, "/api/health");
             }
         }
     }
@@ -97,15 +88,13 @@ public record ApiProperties(
         public Deudas {
             baseUrl = conDefecto(baseUrl, "http://172.24.36.4:7000");
             if (endpoints == null) {
-                endpoints = new Endpoints(null, null, null);
+                endpoints = new Endpoints(null);
             }
         }
 
-        public record Endpoints(String consultar, String impuestos, String health) {
+        public record Endpoints(String consultar) {
             public Endpoints {
                 consultar = conPlaceholder(consultar, "/api/deudas/{carnetIdentidad}", "{carnetIdentidad}");
-                impuestos = conDefecto(impuestos, "/api/impuestos");
-                health = conDefecto(health, "/api/health");
             }
         }
     }
@@ -147,10 +136,10 @@ public record ApiProperties(
         public Tls {
             trustStore = vacioSiNulo(trustStore);
             trustStorePassword = vacioSiNulo(trustStorePassword);
-            trustStoreType = conDefecto(trustStoreType, "PKCS12");
+            trustStoreType = tipoAlmacen(trustStoreType);
             keyStore = vacioSiNulo(keyStore);
             keyStorePassword = vacioSiNulo(keyStorePassword);
-            keyStoreType = conDefecto(keyStoreType, "PKCS12");
+            keyStoreType = tipoAlmacen(keyStoreType);
             if (autoAcceptCertificates && trustStore != null) {
                 throw new IllegalArgumentException(
                         "perfil.api.tls.auto-accept-certificates=true es incompatible con un trust-store: "
@@ -186,5 +175,10 @@ public record ApiProperties(
 
     static String vacioSiNulo(String valor) {
         return valor == null || valor.isBlank() ? null : valor.trim();
+    }
+
+    /** Tipo de almacén TLS (PKCS12 por defecto); no es una ruta, no lleva «/». */
+    static String tipoAlmacen(String valor) {
+        return valor == null || valor.isBlank() ? "PKCS12" : valor.trim();
     }
 }

@@ -1,12 +1,12 @@
 # Configuración externa de perfil-service.
 # Coloca este archivo junto al JAR (perfil-service.yml) o en ./config/perfil-service.yml.
 # El JAR lo lee al arrancar; ya no hace falta pasar las variables en el comando java.
-# Comando de despliegue:  java -jar perfil-service-1.0.0.jar
+# Comando de despliegue:  java -jar perfil-service-1.1.0.jar
 #
-# Integración inicial del perfil:
-#   personas -> persona por CI (fuente principal)
-#   nucleos  -> núcleo con el nucleoId de la persona
-#   deudas   -> deudas con el CI de la persona
+# Integración del perfil con solo tres endpoints:
+#   personas -> obtener persona por CI (fuente principal)
+#   nucleos  -> buscar núcleo con el nucleoId de la persona
+#   deudas   -> consultar deudas con el CI de la persona
 
 server:
   port: 8080
@@ -20,26 +20,16 @@ perfil:
       personas:
         base-url: http://172.24.36.4:8083
         endpoints:
-          registrar-nacido: /api/personas/{ciPadre}/nacido
-          listar: /api/personas
           obtener: /api/personas/{ci}
-          stats: /api/personas/stats
-          health: /api/health
       nucleos:
         base-url: http://172.24.36.4:8085
         endpoints:
-          notificar-nacimiento: /api/nucleos/nacimiento
-          listar: /api/nucleos
           buscar: /api/nucleos/{nucleoId}
-          stats: /api/nucleos/stats
-          health: /api/health
       deudas:
         # Desarrollo: http://172.24.36.4:7000 | Producción: https://srv-bcc.gob.cu
         base-url: http://172.24.36.4:7000
         endpoints:
           consultar: /api/deudas/{carnetIdentidad}
-          impuestos: /api/impuestos
-          health: /api/health
     x-road:
       enabled: false
       client: ""

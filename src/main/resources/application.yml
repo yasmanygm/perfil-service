@@ -2,11 +2,12 @@
 # archivo externo perfil-service.yml junto al JAR (o ./config/perfil-service.yml),
 # que sobrescribe estos valores sin recompilar ni pasar variables en el comando:
 #
-#   java -jar perfil-service-1.0.0.jar
+#   java -jar perfil-service-1.1.0.jar
 #
-# Perfil integrado: persona (personas) + núcleo por nucleoId (nucleos)
-# + deudas por CI (deudas). En modo X-Road cada base-url pasa a ser la URL
-# /r1/... de su servicio en el Security Server consumidor.
+# Perfil integrado con solo tres endpoints: obtener persona por CI
+# (personas) + buscar núcleo por nucleoId (nucleos) + consultar deudas por
+# CI (deudas). En modo X-Road cada base-url pasa a ser la URL /r1/... de su
+# servicio en el Security Server consumidor.
 
 server:
   port: 8080
@@ -24,25 +25,15 @@ perfil:
       personas:
         base-url: http://172.24.36.4:8083
         endpoints:
-          registrar-nacido: /api/personas/{ciPadre}/nacido
-          listar: /api/personas
           obtener: /api/personas/{ci}
-          stats: /api/personas/stats
-          health: /api/health
       nucleos:
         base-url: http://172.24.36.4:8085
         endpoints:
-          notificar-nacimiento: /api/nucleos/nacimiento
-          listar: /api/nucleos
           buscar: /api/nucleos/{nucleoId}
-          stats: /api/nucleos/stats
-          health: /api/health
       deudas:
         base-url: http://172.24.36.4:7000
         endpoints:
           consultar: /api/deudas/{carnetIdentidad}
-          impuestos: /api/impuestos
-          health: /api/health
     x-road:
       enabled: false
       client: ""

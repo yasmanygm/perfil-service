@@ -12,21 +12,20 @@ class ApiPropertiesTest {
         ApiProperties.Servicios servicios = new ApiProperties.Servicios(null, null, null);
         assertEquals("http://172.24.36.4:8083", servicios.personas().baseUrl());
         assertEquals("/api/personas/{ci}", servicios.personas().endpoints().obtener());
-        assertEquals("/api/personas/{ciPadre}/nacido", servicios.personas().endpoints().registrarNacido());
         assertEquals("http://172.24.36.4:8085", servicios.nucleos().baseUrl());
         assertEquals("/api/nucleos/{nucleoId}", servicios.nucleos().endpoints().buscar());
         assertEquals("http://172.24.36.4:7000", servicios.deudas().baseUrl());
         assertEquals("/api/deudas/{carnetIdentidad}", servicios.deudas().endpoints().consultar());
-        assertEquals("/api/impuestos", servicios.deudas().endpoints().impuestos());
     }
 
     @Test
     void placeholdersSeAnadenSiFaltan() {
-        ApiProperties.Personas.Endpoints endpoints =
-                new ApiProperties.Personas.Endpoints("/api/personas", "api/personas/", "/api/personas", null, null);
-        assertEquals("/api/personas/{ciPadre}/nacido", endpoints.registrarNacido());
-        assertEquals("/api/personas", endpoints.listar());
-        assertEquals("/api/personas/{ci}", endpoints.obtener());
+        ApiProperties.Personas.Endpoints personas = new ApiProperties.Personas.Endpoints("/api/personas");
+        assertEquals("/api/personas/{ci}", personas.obtener());
+        ApiProperties.Nucleos.Endpoints nucleos = new ApiProperties.Nucleos.Endpoints("api/nucleos/");
+        assertEquals("/api/nucleos/{nucleoId}", nucleos.buscar());
+        ApiProperties.Deudas.Endpoints deudas = new ApiProperties.Deudas.Endpoints(null);
+        assertEquals("/api/deudas/{carnetIdentidad}", deudas.consultar());
     }
 
     @Test

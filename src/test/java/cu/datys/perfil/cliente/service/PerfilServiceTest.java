@@ -54,10 +54,10 @@ class PerfilServiceTest {
         when(nucleos.buscar(eq("N1"), any(), isNull(), isNull())).thenReturn(ok(
                 "{\"id\":7,\"nucleoId\":\"N1\",\"direccion\":\"Calle 1\",\"miembros\":4,\"dietaBase\":\"basica\"}"));
         when(deudas.consultar(eq("85031234567"), any(), isNull(), isNull())).thenReturn(ok(
-                "{\"deudaTotal\":150.5,\"moneda\":\"CUP\"}"));
+                "{\"carnetIdentidad\":\"85031234567\",\"tieneDeuda\":true,\"valor\":150.5,\"lugar\":\"ONAT\"}"));
 
         PerfilService.ResultadoPerfil resultado =
-                service.consultarPerfil("85031234567", false, Destinos.ninguno(), null, null);
+                service.consultarPerfil("85031234567", Destinos.ninguno(), null, null);
 
         PerfilRespuesta perfil = resultado.perfil();
         assertNotNull(perfil);
@@ -67,8 +67,25 @@ class PerfilServiceTest {
         assertEquals("basica", perfil.resumen().dietaBase());
         assertEquals("OK", perfil.fuentes().get("nucleos").estado());
         assertEquals("OK", perfil.fuentes().get("deudas").estado());
-        assertEquals(2, perfil.resumen().registrosDeuda());
+        assertEquals(1, perfil.resumen().registrosDeuda());
         assertTrue(perfil.avisos().isEmpty());
+    }
+
+    @Test
+    void sinDeudaRegistrosEsCero() {
+        when(personas.obtener(eq("85031234567"), any(), isNull(), isNull())).thenReturn(ok(
+                "{\"ci\":\"85031234567\",\"nombre\":\"Ana\",\"nucleoId\":\"N1\"}"));
+        when(nucleos.buscar(eq("N1"), any(), isNull(), isNull())).thenReturn(ok(
+                "{\"id\":7,\"nucleoId\":\"N1\",\"miembros\":4,\"dietaBase\":\"basica\"}"));
+        when(deudas.consultar(eq("85031234567"), any(), isNull(), isNull())).thenReturn(ok(
+                "{\"carnetIdentidad\":\"85031234567\",\"tieneDeuda\":false,\"valor\":null,\"lugar\":null}"));
+
+        PerfilRespuesta perfil = service.consultarPerfil(
+                "85031234567", Destinos.ninguno(), null, null).perfil();
+
+        assertNotNull(perfil);
+        assertEquals(0, perfil.resumen().registrosDeuda());
+        assertEquals("OK", perfil.resumen().estadoDeudas());
     }
 
     @Test
@@ -80,7 +97,7 @@ class PerfilServiceTest {
         when(deudas.consultar(eq("85031234567"), any(), isNull(), isNull())).thenReturn(ok("{}"));
 
         PerfilRespuesta perfil = service.consultarPerfil(
-                "85031234567", false, Destinos.ninguno(), null, null).perfil();
+                "85031234567", Destinos.ninguno(), null, null).perfil();
 
         assertNotNull(perfil);
         assertNull(perfil.nucleo());
@@ -96,7 +113,7 @@ class PerfilServiceTest {
         when(deudas.consultar(eq("85031234567"), any(), isNull(), isNull())).thenReturn(ok("[]"));
 
         PerfilRespuesta perfil = service.consultarPerfil(
-                "85031234567", false, Destinos.ninguno(), null, null).perfil();
+                "85031234567", Destinos.ninguno(), null, null).perfil();
 
         assertNotNull(perfil);
         assertEquals("SIN_NUCLEO", perfil.fuentes().get("nucleos").estado());
@@ -109,7 +126,7 @@ class PerfilServiceTest {
                 new RespuestaApi<>(404, "{\"error\":\"no existe\"}", new HttpHeaders()));
 
         PerfilService.ResultadoPerfil resultado =
-                service.consultarPerfil("85031234567", false, Destinos.ninguno(), null, null);
+                service.consultarPerfil("85031234567", Destinos.ninguno(), null, null);
 
         assertTrue(resultado.esError());
         assertEquals(404, resultado.errorPersonas().status());

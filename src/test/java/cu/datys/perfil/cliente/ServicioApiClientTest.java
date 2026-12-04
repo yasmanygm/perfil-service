@@ -89,7 +89,7 @@ class ServicioApiClientTest {
         MockRestServiceServer[] holder = new MockRestServiceServer[1];
         ServicioHttpClient client = cliente(false, holder);
         assertThrows(IllegalArgumentException.class, () -> client.invoke(
-                ServicioDestino.DEUDAS, "GET", "/api/impuestos", null,
+                ServicioDestino.DEUDAS, "GET", "/api/deudas/85031234567", null,
                 new Destinos(null, null, "ftp://mal"), null, null));
     }
 }
