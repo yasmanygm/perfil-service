@@ -1,0 +1,27 @@
+# Ejemplo X-Road HTTPS (producción). Copiar como perfil-service.yml junto al JAR.
+# Sustituir INSTANCIA, códigos, host del SS, user-id y rutas de almacenes.
+
+server:
+  port: 8080
+  address: 0.0.0.0
+
+perfil:
+  api:
+    base-url: https://ss-gd:8443/r1/INSTANCIA/COM/1234/Identidad/perfil
+    connect-timeout: 5s
+    read-timeout: 15s
+    endpoints:
+      health: /api/health
+      perfil: /api/perfil
+    x-road:
+      enabled: true
+      client: INSTANCIA/COM/4321/GD
+      user-id: CU00000000000
+    tls:
+      auto-accept-certificates: false
+      trust-store: /ruta/truststore.p12
+      trust-store-password: CAMBIAR
+      trust-store-type: PKCS12
+      key-store: /ruta/cliente-gd.p12
+      key-store-password: CAMBIAR
+      key-store-type: PKCS12

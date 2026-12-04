@@ -1,0 +1,57 @@
+server:
+  # Puerto del servicio (la consola web se sirve en este mismo puerto).
+  # Se cambia con el parámetro --server.port=9090 del comando java.
+  port: 8080
+  # Dirección de escucha. Por defecto 0.0.0.0: escucha en todas las
+  # interfaces, así se entra con http://localhost:8080 y también con
+  # http://IP_DE_LA_MAQUINA:8080 desde otra máquina de la red.
+  # Para limitar el acceso solo a la propia máquina, usar 127.0.0.1.
+  address: 0.0.0.0
+
+spring:
+  application:
+    name: perfil-service
+
+# Valores por defecto internos. La configuración de despliegue se toma del
+# archivo externo perfil-service.yml junto al JAR (o ./config/perfil-service.yml),
+# que sobrescribe estos valores sin recompilar ni pasar variables en el comando:
+#
+#   java -jar perfil-service-0.1.0.jar
+#
+# En modo X-Road, la base-url pasa a ser la URL /r1/... del Security Server
+# consumidor y la consola invoca rutas relativas del servicio destino.
+servicio:
+  api:
+    base-url: http://localhost:8081
+    connect-timeout: 5s
+    read-timeout: 15s
+    endpoints:
+      health: /api/health
+      perfil: /api/perfil
+    # Modo X-Road: con enabled=true las llamadas salen hacia el Security
+    # Server consumidor con X-Road-Client, X-Road-Id (UUID por petición) y
+    # X-Road-UserId. El client es el subsistema consumidor
+    # (instancia/clase/código[/subsistema]) y es obligatorio si está activo.
+    x-road:
+      enabled: false
+      client: ""
+      user-id: ""
+    # TLS hacia el destino. auto-accept-certificates=true acepta cualquier
+    # certificado del servidor sin validar (como curl -k): solo laboratorio.
+    # Es alternativa al truststore. El keystore es el certificado cliente
+    # (mTLS) que el servicio presenta; autoaceptar no lo sustituye.
+    tls:
+      auto-accept-certificates: false
+      trust-store: ""
+      trust-store-password: ""
+      trust-store-type: PKCS12
+      key-store: ""
+      key-store-password: ""
+      key-store-type: PKCS12
+
+logging:
+  charset:
+    console: UTF-8
+    file: UTF-8
+  level:
+    cu.datys.perfil: INFO

@@ -1,0 +1,12 @@
+allprojects {
+    tasks.register('printClasspaths') {
+        doLast {
+            def sb = new StringBuilder()
+            ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath'].each { name ->
+                sb.append("== ${name} ==\n")
+                configurations.getByName(name).files.each { sb.append(it.absolutePath).append('\n') }
+            }
+            new File(rootDir, 'classpaths.txt').text = sb.toString()
+        }
+    }
+}

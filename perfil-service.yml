@@ -1,0 +1,31 @@
+# Configuración externa de perfil-service.
+# Coloca este archivo junto al JAR (perfil-service.yml) o en ./config/perfil-service.yml.
+# El JAR lo lee al arrancar; ya no hace falta pasar las variables en el comando java.
+# Comando de despliegue:  java -jar perfil-service-0.1.0.jar
+
+server:
+  port: 8080
+  address: 0.0.0.0
+
+perfil:
+  api:
+    # Modo directo: URL del servicio de perfil destino.
+    # Modo X-Road: URL /r1/... del Security Server consumidor.
+    base-url: http://localhost:8081
+    connect-timeout: 5s
+    read-timeout: 15s
+    endpoints:
+      health: /api/health
+      perfil: /api/perfil
+    x-road:
+      enabled: false
+      client: ""
+      user-id: ""
+    tls:
+      auto-accept-certificates: false
+      trust-store: ""
+      trust-store-password: ""
+      trust-store-type: PKCS12
+      key-store: ""
+      key-store-password: ""
+      key-store-type: PKCS12

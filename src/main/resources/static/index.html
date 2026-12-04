@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>perfil-service — consola X-Road</title>
+<style>
+  :root{color-scheme:light dark;--bg:#0f172a;--card:#111c33;--line:#263453;--txt:#e5edf9;--mut:#9fb0cc;--acc:#38bdf8;--ok:#34d399;--bad:#fb7185}
+  @media (prefers-color-scheme:light){:root{--bg:#eef3fb;--card:#fff;--line:#d7e1f2;--txt:#14213d;--mut:#5b6b8c;--acc:#0369a1}}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:18px 20px 8px} h1{margin:0;font-size:22px} .sub{color:var(--mut);margin-top:4px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px 24px} @media(max-width:900px){main{grid-template-columns:1fr}}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px} input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);font:inherit}
+  textarea{min-height:150px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+  .row{display:grid;grid-template-columns:130px 1fr;gap:10px}.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;font-weight:650;cursor:pointer} button.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  pre{white-space:pre-wrap;word-break:break-word;background:rgba(127,127,127,.08);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:180px;overflow:auto}
+  .meta{font-size:13px;color:var(--mut);line-height:1.55}.meta b{color:var(--txt)} .pill{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:999px;margin-right:6px}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>perfil-service</h1>
+  <div class="sub">Consola web para probar la integración del servicio de perfil por X-Road.</div>
+</header>
+<main>
+  <section>
+    <h2>Invocar operación</h2>
+    <label for="target">URL base destino (vacío = configurada)</label>
+    <input id="target" placeholder="http://172.24.36.4:8080 o http://ss-gd:8080/r1/.../perfil">
+    <label for="userId">X-Road-UserId del operador</label>
+    <input id="userId" placeholder="CU85031234567">
+    <div class="row">
+      <div><label for="method">Método</label><select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+      <div><label for="path">Ruta del servicio destino</label><input id="path" value="/api/perfil"></div>
+    </div>
+    <label for="body">Cuerpo JSON (solo POST/PUT/PATCH)</label>
+    <textarea id="body">{
+  "ejemplo": true
+}</textarea>
+    <div class="btns">
+      <button id="invoke">Invocar</button>
+      <button id="health" class="sec">Probar health</button>
+      <button id="example" class="sec">Cargar ejemplo</button>
+    </div>
+    <p class="meta">La consola llama a <b>POST /api/invoke</b> de este servicio; la respuesta muestra la URL real en <b>X-Upstream-Url</b> y las cabeceras X-Road devueltas por el SS.</p>
+  </section>
+  <section>
+    <h2>Configuración efectiva</h2>
+    <div id="config" class="meta">Cargando…</div>
+    <h2>Respuesta</h2>
+    <div id="status" class="meta">Sin llamadas todavía.</div>
+    <pre id="out">{}</pre>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function headers(){const h={'Content-Type':'application/json'};const t=$('target').value.trim();const u=$('userId').value.trim();if(t)h['X-Target-Api']=t;if(u)h['X-Road-UserId']=u;return h;}
+function show(status,headersObj,text){let pretty=text;try{pretty=JSON.stringify(JSON.parse(text),null,2);}catch(e){}
+  $('status').innerHTML='<span class="pill">HTTP '+status+'</span>'+Object.entries(headersObj).map(([k,v])=>'<div><b>'+k+':</b> '+v+'</div>').join('');
+  $('out').textContent=pretty||'(sin cuerpo)';}
+async function call(url,opts){const r=await fetch(url,opts);const text=await r.text();const hs={};['X-Upstream-Url','X-Road-Id','X-Road-Service','X-Road-Request-Hash','X-Road-Request-Id','X-Road-Error'].forEach(n=>{const v=r.headers.get(n);if(v)hs[n]=v;});show(r.status,hs,text);}
+async function loadConfig(){const r=await fetch('/api/config');const c=await r.json();$('target').placeholder=c.baseUrl;
+  $('config').innerHTML='<div><b>Versión:</b> '+c.version+'</div><div><b>Base por defecto:</b> '+c.baseUrl+'</div><div><b>Health:</b> '+c.endpoints.health+'</div><div><b>Perfil:</b> '+c.endpoints.perfil+'</div><div><b>X-Road:</b> '+(c.xRoad.enabled?'activo · '+c.xRoad.client:'directo')+'</div><div><b>TLS:</b> '+(c.tls.autoAcceptCertificates?'autoaceptar (laboratorio)':'validación normal')+(c.tls.keyStoreConfigured?' · mTLS':'')+'</div>';}
+$('invoke').onclick=async()=>{let body=null;const m=$('method').value;if(['POST','PUT','PATCH'].includes(m)){try{body=JSON.parse($('body').value||'null');}catch(e){show(400,{},'JSON inválido: '+e.message);return;}}
+  await call('/api/invoke',{method:'POST',headers:headers(),body:JSON.stringify({method:m,path:$('path').value,body})});};
+$('health').onclick=async()=>{await call('/api/health',{headers:headers()});};
+$('example').onclick=()=>{$('method').value='GET';$('path').value='/api/perfil';$('body').value='{\n  "ejemplo": true\n}';};
+loadConfig().catch(e=>{$('config').textContent='No se pudo cargar /api/config: '+e.message;});
+</script>
+</body>
+</html>
