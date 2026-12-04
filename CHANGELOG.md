@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-12-04
+
+- Consola web: nueva opción «Ver diagrama» que muestra el diagrama
+  funcional del ejemplo implementado, con los nombres de los endpoints y
+  los Security Servers de X-Road delante de cada servicio (SS consumidor
+  GD, SS proveedor de Identidad para personas/núcleos y SS proveedor del
+  BCC para deudas), la composición del perfil y la tabla de endpoints con
+  su función. El diagrama se puede ocultar con el mismo botón.
+- Despliegue: `java -jar perfil-service-1.2.0.jar`.
+
 ## 1.1.0 — 2026-12-04
 
 La integración queda reducida a los tres endpoints que usa el perfil; los

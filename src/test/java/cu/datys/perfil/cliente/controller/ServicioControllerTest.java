@@ -43,7 +43,7 @@ class ServicioControllerTest {
     @Test
     void configDevuelveTresServicios() throws Exception {
         when(perfilService.configuracion()).thenReturn(new ConfiguracionRespuesta(
-                "1.1.0",
+                "1.2.0",
                 Map.of("personas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8083",
                                 Map.of("obtener", "/api/personas/{ci}")),
                         "nucleos", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8085",
@@ -55,7 +55,7 @@ class ServicioControllerTest {
                 new ConfiguracionRespuesta.Tls(false, false, "PKCS12", false, "PKCS12")));
         mvc.perform(get("/api/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value("1.1.0"))
+                .andExpect(jsonPath("$.version").value("1.2.0"))
                 .andExpect(jsonPath("$.servicios.personas.baseUrl").value("http://172.24.36.4:8083"))
                 .andExpect(jsonPath("$.servicios.personas.endpoints.obtener").value("/api/personas/{ci}"))
                 .andExpect(jsonPath("$.servicios.nucleos.baseUrl").value("http://172.24.36.4:8085"))
@@ -66,12 +66,12 @@ class ServicioControllerTest {
     void healthEsLocalSinLlamarDestinos() throws Exception {
         Map<String, Object> salud = new LinkedHashMap<>();
         salud.put("estado", "OK");
-        salud.put("version", "1.1.0");
+        salud.put("version", "1.2.0");
         when(perfilService.saludLocal()).thenReturn(salud);
         mvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("OK"))
-                .andExpect(jsonPath("$.version").value("1.1.0"));
+                .andExpect(jsonPath("$.version").value("1.2.0"));
     }
 
     @Test

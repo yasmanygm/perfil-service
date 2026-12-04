@@ -74,6 +74,21 @@
   .cfg div:last-child{border-bottom:0}
   .cfg span:first-child{color:var(--mut)} .cfg span:last-child{text-align:right;word-break:break-all}
   details{margin-top:6px} summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:600}
+  .diagram{width:100%;height:auto;display:block;margin-top:8px}
+  .d-box{fill:rgba(127,127,127,.04);stroke:var(--line);stroke-width:1.5}
+  .d-main{fill:rgba(127,127,127,.07);stroke:var(--acc);stroke-width:2}
+  .d-svc{fill:rgba(52,211,153,.07);stroke:var(--ok);stroke-width:1.5}
+  .d-ss{fill:rgba(251,191,36,.08);stroke:var(--warn);stroke-width:2}
+  .d-note{fill:transparent;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 4}
+  .d-t{fill:var(--txt);font-size:15px;font-weight:700}
+  .d-s{fill:var(--txt);font-size:12.5px}
+  .d-m{fill:var(--mut);font-size:11.5px}
+  .d-mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;fill:var(--txt)}
+  .d-lbl{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;fill:var(--acc);font-weight:700}
+  .d-arrow{stroke:var(--acc);stroke-width:2;fill:none;marker-end:url(#dah)}
+  .d-back{stroke:var(--ok);stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#dahg)}
+  .d-table{margin-top:14px}
+  .d-table code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
 </style>
 </head>
 <body>
@@ -108,6 +123,7 @@
     </details>
     <div class="btns">
       <button class="sec" id="verHealth">Health local</button>
+      <button class="sec" id="verDiagrama">Ver diagrama</button>
     </div>
     <h2 style="margin-top:20px"><span class="dot"></span>Configuración efectiva</h2>
     <div id="config" class="meta">Cargando…</div>
@@ -130,6 +146,102 @@
   <p class="meta">Listado temporal de prueba, sin persistencia: vive solo en la memoria de esta página. Al refrescar, los datos adicionados se pierden.</p>
   <div class="btns"><button class="sec" id="vaciar">Vaciar lista</button></div>
   <div class="tablewrap" id="listaWrap"><div class="empty">Todavía no hay perfiles adicionados. Consulta un perfil y pulsa «Adicionar a la lista».</div></div>
+</section>
+<section class="wide" id="diagramaSection" hidden>
+  <h2><span class="dot"></span>Diagrama funcional</h2>
+  <p class="meta">Flujo de la consulta de perfil con los Security Servers de X-Road delante de cada endpoint. En modo directo (<code>x-road.enabled: false</code>) las tres llamadas van a los puertos :8083, :8085 y :7000 sin pasar por los SS, con el mismo resumen.</p>
+  <svg class="diagram" viewBox="0 0 800 1080" role="img" aria-label="Diagrama funcional de perfil-service con Security Servers X-Road">
+    <defs>
+      <marker id="dah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" style="fill:var(--acc)"/></marker>
+      <marker id="dahg" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" style="fill:var(--ok)"/></marker>
+    </defs>
+    <rect class="d-box" x="250" y="8" width="300" height="62" rx="10"/>
+    <text class="d-t" x="400" y="34" text-anchor="middle">Usuario</text>
+    <text class="d-s" x="400" y="56" text-anchor="middle">Consola web (/) · curl</text>
+    <path class="d-arrow" d="M400,70 L400,104"/>
+    <text class="d-lbl" x="412" y="92">GET /api/perfil/{ci}</text>
+    <rect class="d-main" x="140" y="106" width="520" height="128" rx="12"/>
+    <text class="d-t" x="400" y="134" text-anchor="middle">perfil-service · Spring Boot :8080</text>
+    <text class="d-mono" x="400" y="158" text-anchor="middle">GET /api/perfil/{ci} — perfil integrado</text>
+    <text class="d-mono" x="400" y="180" text-anchor="middle">GET /api/config — configuración efectiva</text>
+    <text class="d-mono" x="400" y="202" text-anchor="middle">GET /api/health — salud local</text>
+    <text class="d-m" x="400" y="224" text-anchor="middle">Configuración externa: perfil-service.yml (junto al JAR o ./config/)</text>
+    <path class="d-arrow" d="M400,234 L400,268"/>
+    <text class="d-lbl" x="412" y="256">/r1/... + X-Road-Client · X-Road-Id · X-Road-UserId</text>
+    <path class="d-back" d="M520,268 L520,240"/>
+    <text class="d-m" x="528" y="260">respuesta firmada</text>
+    <rect class="d-ss" x="230" y="270" width="340" height="88" rx="12"/>
+    <text class="d-t" x="400" y="298" text-anchor="middle">Security Server consumidor (GD)</text>
+    <text class="d-s" x="400" y="320" text-anchor="middle">recibe /r1/{instancia}/{clase}/{miembro}/{subsistema}/{servicio}</text>
+    <text class="d-s" x="400" y="342" text-anchor="middle">valida el cliente, firma y envía al SS proveedor</text>
+    <path class="d-arrow" d="M300,358 L220,398"/>
+    <path class="d-arrow" d="M500,358 L600,398"/>
+    <text class="d-m" x="400" y="384" text-anchor="middle">X-Road · mTLS entre SS :5500</text>
+    <rect class="d-ss" x="60" y="400" width="380" height="80" rx="12"/>
+    <text class="d-t" x="250" y="428" text-anchor="middle">Security Server proveedor (Identidad)</text>
+    <text class="d-s" x="250" y="450" text-anchor="middle">verifica firma y certificado del SS consumidor</text>
+    <text class="d-m" x="250" y="468" text-anchor="middle">entrega la petición al servicio interno</text>
+    <rect class="d-ss" x="500" y="400" width="260" height="80" rx="12"/>
+    <text class="d-t" x="630" y="428" text-anchor="middle">SS proveedor (BCC)</text>
+    <text class="d-s" x="630" y="450" text-anchor="middle">verifica firma y certificado</text>
+    <text class="d-m" x="630" y="468" text-anchor="middle">entrega la petición a deudas</text>
+    <path class="d-arrow" d="M160,480 L160,536"/>
+    <path class="d-arrow" d="M400,480 L400,536"/>
+    <path class="d-arrow" d="M640,480 L640,536"/>
+    <text class="d-lbl" x="8" y="512">1 · GET /api/personas/{ci}</text>
+    <text class="d-lbl" x="408" y="512">2 · GET /api/nucleos/{nucleoId}</text>
+    <text class="d-lbl" x="640" y="512" text-anchor="middle">3 · GET /api/deudas/{carnetIdentidad}</text>
+    <rect class="d-svc" x="40" y="538" width="240" height="118" rx="10"/>
+    <text class="d-t" x="160" y="566" text-anchor="middle">Personas :8083</text>
+    <text class="d-m" x="160" y="586" text-anchor="middle">172.24.36.4:8083 · fuente principal</text>
+    <text class="d-s" x="160" y="610" text-anchor="middle">Devuelve PersonaDto</text>
+    <text class="d-s" x="160" y="632" text-anchor="middle">incluye nucleoId</text>
+    <text class="d-m" x="160" y="650" text-anchor="middle">su error se propaga (404/5xx)</text>
+    <rect class="d-svc" x="280" y="538" width="240" height="118" rx="10"/>
+    <text class="d-t" x="400" y="566" text-anchor="middle">Núcleos :8085</text>
+    <text class="d-m" x="400" y="586" text-anchor="middle">172.24.36.4:8085 · por nucleoId</text>
+    <text class="d-s" x="400" y="610" text-anchor="middle">Devuelve Nucleo</text>
+    <text class="d-s" x="400" y="632" text-anchor="middle">miembros · dietaBase · dirección</text>
+    <text class="d-m" x="400" y="650" text-anchor="middle">si falla → perfil parcial</text>
+    <rect class="d-svc" x="520" y="538" width="240" height="118" rx="10"/>
+    <text class="d-t" x="640" y="566" text-anchor="middle">Deudas :7000</text>
+    <text class="d-m" x="640" y="586" text-anchor="middle">172.24.36.4:7000 · por CI</text>
+    <text class="d-s" x="640" y="610" text-anchor="middle">Devuelve deudas</text>
+    <text class="d-s" x="640" y="632" text-anchor="middle">tieneDeuda · valor · lugar</text>
+    <text class="d-m" x="640" y="650" text-anchor="middle">prod: https://srv-bcc.gob.cu</text>
+    <path class="d-back" d="M185,538 L185,486"/>
+    <path class="d-back" d="M425,538 L425,486"/>
+    <path class="d-back" d="M615,538 L615,486"/>
+    <path class="d-arrow" d="M400,656 L400,700"/>
+    <rect class="d-main" x="140" y="702" width="520" height="118" rx="12"/>
+    <text class="d-t" x="400" y="730" text-anchor="middle">Composición del perfil</text>
+    <text class="d-s" x="400" y="754" text-anchor="middle">persona + nucleo + deudas → resumen (nombre, nucleoId, miembros, dieta, deuda)</text>
+    <text class="d-s" x="400" y="776" text-anchor="middle">fuentes: estado y URL por servicio · avisos: fallos parciales</text>
+    <text class="d-m" x="400" y="800" text-anchor="middle">registrosDeuda: 0 sin deuda · 1 con deuda</text>
+    <path class="d-arrow" d="M400,820 L400,866"/>
+    <text class="d-lbl" x="412" y="848">JSON {persona, nucleo, deudas, resumen, fuentes, avisos}</text>
+    <rect class="d-box" x="140" y="868" width="520" height="104" rx="12"/>
+    <text class="d-t" x="400" y="896" text-anchor="middle">Consola web</text>
+    <text class="d-s" x="400" y="920" text-anchor="middle">Tarjetas persona / núcleo / deudas · visor JSON · destinos editables</text>
+    <text class="d-s" x="400" y="942" text-anchor="middle">«Adicionar a la lista» → tabla inferior temporal, sin persistencia</text>
+    <text class="d-m" x="400" y="964" text-anchor="middle">al refrescar la página la lista se pierde (solo para pruebas)</text>
+    <rect class="d-note" x="40" y="992" width="720" height="64" rx="12"/>
+    <text class="d-s" x="400" y="1020" text-anchor="middle">Modo directo (x-road.enabled: false): perfil-service llama a :8083 · :8085 · :7000 sin pasar por los Security Servers</text>
+    <text class="d-m" x="400" y="1042" text-anchor="middle">el resumen es el mismo; cambian las URL de fuentes y no hay cabeceras X-Road</text>
+  </svg>
+  <div class="tablewrap d-table"><table>
+    <thead><tr><th>Endpoint</th><th>Función</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /api/perfil/{ci}</code></td><td>Perfil integrado: persona por CI + núcleo por nucleoId + deudas por CI, con resumen, fuentes y avisos.</td></tr>
+      <tr><td><code>GET /api/config</code></td><td>Configuración efectiva: versión, servicios, endpoints, modo X-Road y TLS (sin contraseñas).</td></tr>
+      <tr><td><code>GET /api/health</code></td><td>Salud local del servicio.</td></tr>
+      <tr><td><code>GET /r1/{instancia}/{clase}/{miembro}/{subsistema}/{servicio}</code> (SS consumidor GD)</td><td>Puerta X-Road: recibe la petición con X-Road-Client, X-Road-Id y X-Road-UserId, la firma y la envía al SS proveedor por mTLS (:5500).</td></tr>
+      <tr><td><code>GET /api/personas/{ci}</code> (personas :8083, tras SS Identidad)</td><td>Fuente principal. Devuelve PersonaDto con su nucleoId; su error se propaga tal cual.</td></tr>
+      <tr><td><code>GET /api/nucleos/{nucleoId}</code> (núcleos :8085, tras SS Identidad)</td><td>Busca el núcleo con el nucleoId de la persona: miembros, dietaBase y dirección.</td></tr>
+      <tr><td><code>GET /api/deudas/{carnetIdentidad}</code> (deudas :7000, tras SS BCC)</td><td>Consulta las deudas con el CI: tieneDeuda, valor y lugar.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="meta">Cada Security Server proveedor verifica la firma y el certificado del SS consumidor antes de entregar la petición a su servicio interno, y la respuesta vuelve firmada por el mismo camino. Si núcleos o deudas fallan, el perfil se devuelve parcial: la fuente caída queda señalada en <code>fuentes</code> y explicada en <code>avisos</code>.</p>
 </section>
 <script>
 const $=id=>document.getElementById(id);
@@ -215,6 +327,7 @@ $('adicionar').onclick=()=>adicionarPerfil(null);
 $('vaciar').onclick=()=>{perfilesAdicionados=[]; renderLista();};
 $('ci').addEventListener('keydown',e=>{if(e.key==='Enter')consultarPerfil(null,false);});
 $('verHealth').onclick=async()=>{await fetchJson('/api/health');};
+$('verDiagrama').onclick=()=>{const s=$('diagramaSection');const mostrar=s.hidden;s.hidden=!mostrar;$('verDiagrama').textContent=mostrar?'Ocultar diagrama':'Ver diagrama';if(mostrar)s.scrollIntoView({behavior:'smooth'});};
 $('copiarJson').onclick=async()=>{try{await navigator.clipboard.writeText($('out').textContent); $('copiarJson').textContent='Copiado'; setTimeout(()=>$('copiarJson').textContent='Copiar JSON',1500);}catch(e){}};
 $('descargarJson').onclick=()=>{const blob=new Blob([$('out').textContent],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='perfil-'+($('ci').value.trim()||'respuesta')+'.json';a.click();URL.revokeObjectURL(a.href);};
 loadConfig().catch(e=>{$('config').textContent='No se pudo cargar /api/config: '+e.message;});

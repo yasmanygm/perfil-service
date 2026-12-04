@@ -2,7 +2,7 @@
 # archivo externo perfil-service.yml junto al JAR (o ./config/perfil-service.yml),
 # que sobrescribe estos valores sin recompilar ni pasar variables en el comando:
 #
-#   java -jar perfil-service-1.1.0.jar
+#   java -jar perfil-service-1.2.0.jar
 #
 # Perfil integrado con solo tres endpoints: obtener persona por CI
 # (personas) + buscar núcleo por nucleoId (nucleos) + consultar deudas por

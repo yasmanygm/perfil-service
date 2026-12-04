@@ -28,6 +28,13 @@ avisos y visor JSON con copiar/descargar), destinos editables por servicio
 y X-Road-UserId del operador, panel de configuración efectiva y botón de
 health local.
 
+**Diagrama funcional:** el botón «Ver diagrama» muestra el diagrama del
+ejemplo implementado, con los nombres de los endpoints y los Security
+Servers de X-Road delante de cada servicio (SS consumidor GD, SS
+proveedor de Identidad para personas/núcleos y SS proveedor del BCC para
+deudas), la composición del perfil y la tabla de endpoints con su
+función. «Ocultar diagrama» lo repliega.
+
 **Listado temporal de perfiles adicionados:** tras consultar un perfil,
 «Adicionar a la lista» lo añade a una tabla inferior de la página (CI,
 nombre, núcleo, miembros, dieta, deudas, provincia/municipio), con «Ver»,
@@ -63,7 +70,7 @@ Requiere Java 17 o superior. La configuración se toma del archivo externo
 **`perfil-service.yml`** junto al JAR (o en `./config/perfil-service.yml`):
 
 ```bash
-java -jar perfil-service-1.1.0.jar
+java -jar perfil-service-1.2.0.jar
 ```
 
 Abre `http://localhost:8080`. Edita `perfil-service.yml` para cambiar
