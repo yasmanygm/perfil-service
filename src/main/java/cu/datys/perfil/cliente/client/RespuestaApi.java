@@ -13,4 +13,8 @@ public record RespuestaApi<T>(int status, T cuerpo, HttpHeaders cabeceras) {
     public String cabecera(String nombre) {
         return cabeceras == null ? null : cabeceras.getFirst(nombre);
     }
+
+    public boolean esExitosa() {
+        return status >= 200 && status < 300;
+    }
 }

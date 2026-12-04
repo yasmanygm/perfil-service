@@ -1,22 +1,29 @@
 package cu.datys.perfil.cliente.controller;
 
-import cu.datys.perfil.cliente.client.PerfilApiClient;
+import cu.datys.perfil.cliente.client.DeudasClient;
+import cu.datys.perfil.cliente.client.NucleosClient;
+import cu.datys.perfil.cliente.client.PersonasClient;
 import cu.datys.perfil.cliente.client.RespuestaApi;
+import cu.datys.perfil.cliente.client.ServicioHttpClient;
 import cu.datys.perfil.cliente.dto.ConfiguracionRespuesta;
+import cu.datys.perfil.cliente.dto.PerfilRespuesta;
+import cu.datys.perfil.cliente.dto.PersonaDto;
+import cu.datys.perfil.cliente.service.PerfilService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.ArgumentMatchers.anyString;
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -29,38 +36,69 @@ class ServicioControllerTest {
     MockMvc mvc;
 
     @MockBean
-    PerfilApiClient client;
+    ServicioHttpClient http;
+    @MockBean
+    PersonasClient personas;
+    @MockBean
+    NucleosClient nucleos;
+    @MockBean
+    DeudasClient deudas;
+    @MockBean
+    PerfilService perfilService;
 
     @Test
-    void configDevuelveConfiguracionEfectiva() throws Exception {
-        when(client.configuracion()).thenReturn(new ConfiguracionRespuesta(
-                "0.1.0", "http://api-perfil:8080",
-                new ConfiguracionRespuesta.Endpoints("/api/health", "/api/perfil", "POST /api/invoke"),
+    void configDevuelveTresServicios() throws Exception {
+        when(perfilService.configuracion()).thenReturn(new ConfiguracionRespuesta(
+                "1.0.0",
+                Map.of("personas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8083", Map.of()),
+                        "nucleos", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:8085", Map.of()),
+                        "deudas", new ConfiguracionRespuesta.Servicio("http://172.24.36.4:7000", Map.of())),
                 "5s", "15s",
                 new ConfiguracionRespuesta.XRoad(false, "", ""),
                 new ConfiguracionRespuesta.Tls(false, false, "PKCS12", false, "PKCS12")));
         mvc.perform(get("/api/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value("0.1.0"))
-                .andExpect(jsonPath("$.endpoints.perfil").value("/api/perfil"));
+                .andExpect(jsonPath("$.version").value("1.0.0"))
+                .andExpect(jsonPath("$.servicios.personas.baseUrl").value("http://172.24.36.4:8083"))
+                .andExpect(jsonPath("$.servicios.nucleos.baseUrl").value("http://172.24.36.4:8085"))
+                .andExpect(jsonPath("$.servicios.deudas.baseUrl").value("http://172.24.36.4:7000"));
     }
 
     @Test
-    void invokeDevuelveEstadoYUrlReal() throws Exception {
-        when(client.urlPara(eq("/api/perfil"), isNull())).thenReturn("http://api-perfil:8080/api/perfil");
-        when(client.nuevoIdXRoad()).thenReturn("id-1");
-        when(client.resolverUserId(anyString())).thenReturn("CU1");
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(PerfilApiClient.XROAD_SERVICE_HEADER, "INSTANCIA/COM/1234/Identidad/perfil");
-        when(client.invoke(eq("GET"), eq("/api/perfil"), isNull(), isNull(), eq("CU1"), eq("id-1")))
-                .thenReturn(new RespuestaApi<>(200, "{\"ok\":true}", headers));
-        mvc.perform(post("/api/invoke")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header(PerfilApiClient.XROAD_USER_ID_HEADER, "CU1")
-                        .content("{\"method\":\"GET\",\"path\":\"/api/perfil\"}"))
+    void perfilIntegradoDevuelvePersonaYFuentes() throws Exception {
+        when(personas.urlObtener(eq("85031234567"), any()))
+                .thenReturn("http://personas:8083/api/personas/85031234567");
+        PersonaDto persona = new PersonaDto("85031234567", "Ana", "F", null, null, null,
+                "La Habana", "Plaza", "N1", "Pérez", "Ruiz", null);
+        PerfilRespuesta perfil = new PerfilRespuesta("85031234567", persona, null, null, null,
+                new PerfilRespuesta.Resumen("Ana Pérez Ruiz", "N1", false, null, null, "OK", 0),
+                Map.of("personas", new PerfilRespuesta.Fuente("OK", 200,
+                                "http://personas:8083/api/personas/85031234567", null),
+                        "nucleos", new PerfilRespuesta.Fuente("OK", 200,
+                                "http://nucleos:8085/api/nucleos/N1", null),
+                        "deudas", new PerfilRespuesta.Fuente("OK", 200,
+                                "http://deudas:7000/api/deudas/85031234567", null)),
+                List.of());
+        when(perfilService.consultarPerfil(eq("85031234567"), anyBoolean(), any(), any(), any()))
+                .thenReturn(new PerfilService.ResultadoPerfil(perfil, null));
+        mvc.perform(get("/api/perfil/85031234567"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(PerfilController.UPSTREAM_HEADER, "http://api-perfil:8080/api/perfil"))
-                .andExpect(header().string(PerfilApiClient.XROAD_ID_HEADER, "id-1"))
-                .andExpect(content().string("{\"ok\":true}"));
+                .andExpect(header().string(PerfilController.UPSTREAM_HEADER,
+                        "http://personas:8083/api/personas/85031234567"))
+                .andExpect(header().string("X-Upstream-Nucleos-Url", "http://nucleos:8085/api/nucleos/N1"))
+                .andExpect(jsonPath("$.persona.ci").value("85031234567"))
+                .andExpect(jsonPath("$.resumen.nombreCompleto").value("Ana Pérez Ruiz"))
+                .andExpect(jsonPath("$.fuentes.deudas.estado").value("OK"));
+    }
+
+    @Test
+    void perfilPropaga404DePersonas() throws Exception {
+        when(personas.urlObtener(eq("000"), any())).thenReturn("http://personas:8083/api/personas/000");
+        when(perfilService.consultarPerfil(eq("000"), anyBoolean(), any(), any(), any()))
+                .thenReturn(new PerfilService.ResultadoPerfil(null,
+                        new RespuestaApi<>(404, "{\"error\":\"no existe\"}", new HttpHeaders())));
+        mvc.perform(get("/api/perfil/000"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("{\"error\":\"no existe\"}"));
     }
 }

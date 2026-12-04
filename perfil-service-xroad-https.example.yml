@@ -7,12 +7,31 @@ server:
 
 perfil:
   api:
-    base-url: https://ss-gd:8443/r1/INSTANCIA/COM/1234/Identidad/perfil
     connect-timeout: 5s
     read-timeout: 15s
-    endpoints:
-      health: /api/health
-      perfil: /api/perfil
+    servicios:
+      personas:
+        base-url: https://ss-gd:8443/r1/INSTANCIA/COM/1234/Identidad/personas
+        endpoints:
+          registrar-nacido: /api/personas/{ciPadre}/nacido
+          listar: /api/personas
+          obtener: /api/personas/{ci}
+          stats: /api/personas/stats
+          health: /api/health
+      nucleos:
+        base-url: https://ss-gd:8443/r1/INSTANCIA/COM/1234/Identidad/nucleos
+        endpoints:
+          notificar-nacimiento: /api/nucleos/nacimiento
+          listar: /api/nucleos
+          buscar: /api/nucleos/{nucleoId}
+          stats: /api/nucleos/stats
+          health: /api/health
+      deudas:
+        base-url: https://ss-gd:8443/r1/INSTANCIA/COM/5678/BCC/deudas
+        endpoints:
+          consultar: /api/deudas/{carnetIdentidad}
+          impuestos: /api/impuestos
+          health: /api/health
     x-road:
       enabled: true
       client: INSTANCIA/COM/4321/GD

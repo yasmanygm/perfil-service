@@ -1,5 +1,5 @@
 # Ejemplo X-Road HTTP (laboratorio). Copiar como perfil-service.yml junto al JAR.
-# En HTTP no se cargan truststore ni keystore: no dejar rutas de ejemplo.
+# Sustituir INSTANCIA, códigos, host del SS y user-id. En HTTP no se cargan almacenes TLS.
 
 server:
   port: 8080
@@ -7,12 +7,31 @@ server:
 
 perfil:
   api:
-    base-url: http://ss-gd:8080/r1/INSTANCIA/COM/1234/Identidad/perfil
     connect-timeout: 5s
     read-timeout: 15s
-    endpoints:
-      health: /api/health
-      perfil: /api/perfil
+    servicios:
+      personas:
+        base-url: http://ss-gd:8080/r1/INSTANCIA/COM/1234/Identidad/personas
+        endpoints:
+          registrar-nacido: /api/personas/{ciPadre}/nacido
+          listar: /api/personas
+          obtener: /api/personas/{ci}
+          stats: /api/personas/stats
+          health: /api/health
+      nucleos:
+        base-url: http://ss-gd:8080/r1/INSTANCIA/COM/1234/Identidad/nucleos
+        endpoints:
+          notificar-nacimiento: /api/nucleos/nacimiento
+          listar: /api/nucleos
+          buscar: /api/nucleos/{nucleoId}
+          stats: /api/nucleos/stats
+          health: /api/health
+      deudas:
+        base-url: http://ss-gd:8080/r1/INSTANCIA/COM/5678/BCC/deudas
+        endpoints:
+          consultar: /api/deudas/{carnetIdentidad}
+          impuestos: /api/impuestos
+          health: /api/health
     x-road:
       enabled: true
       client: INSTANCIA/COM/4321/GD

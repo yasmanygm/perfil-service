@@ -1,0 +1,253 @@
+{
+    "components": {
+        "schemas": {
+            "LocalTime": {
+                "properties": {
+                    "hour": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "minute": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "nano": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "second": {
+                        "format": "int32",
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "NotificacionNacimiento": {
+                "properties": {
+                    "asistidoPor": {
+                        "type": "string"
+                    },
+                    "ciNacido": {
+                        "type": "string"
+                    },
+                    "colorPelo": {
+                        "type": "string"
+                    },
+                    "colorPiel": {
+                        "type": "string"
+                    },
+                    "fechaNacimiento": {
+                        "format": "date",
+                        "type": "string"
+                    },
+                    "folio": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "horaNacimiento": {
+                        "$ref": "#/components/schemas/LocalTime"
+                    },
+                    "municipio": {
+                        "type": "string"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "nucleoId": {
+                        "type": "string"
+                    },
+                    "numeroMellizo": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "pesoNacer": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "provincia": {
+                        "type": "string"
+                    },
+                    "registroCivil": {
+                        "type": "string"
+                    },
+                    "semanasGestacion": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "sexo": {
+                        "type": "string"
+                    },
+                    "tipoEmbarazo": {
+                        "type": "string"
+                    },
+                    "tomo": {
+                        "format": "int32",
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "Nucleo": {
+                "properties": {
+                    "dietaBase": {
+                        "type": "string"
+                    },
+                    "direccion": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "miembros": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "nucleoId": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            }
+        }
+    },
+    "info": {
+        "title": "OpenAPI definition",
+        "version": "v0"
+    },
+    "openapi": "3.0.1",
+    "paths": {
+        "/api/health": {
+            "get": {
+                "operationId": "health",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "health-controller"
+                ]
+            }
+        },
+        "/api/nucleos": {
+            "get": {
+                "operationId": "listar",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/Nucleo"
+                                    },
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "nucleo-controller"
+                ]
+            }
+        },
+        "/api/nucleos/nacimiento": {
+            "post": {
+                "operationId": "notificarNacimiento",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NotificacionNacimiento"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "tags": [
+                    "nucleo-controller"
+                ]
+            }
+        },
+        "/api/nucleos/stats": {
+            "get": {
+                "operationId": "stats",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "object"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "stats-controller"
+                ]
+            }
+        },
+        "/api/nucleos/{nucleoId}": {
+            "get": {
+                "operationId": "buscar",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "nucleoId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Nucleo"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "nucleo-controller"
+                ]
+            }
+        }
+    },
+    "servers": [
+        {
+            "description": "Ambiente de desarrollo",
+            "url": "http://172.24.36.4:8085"
+        },
+        {
+            "description": "Ambiente de produccion",
+            "url": "http://172.24.36.4:8085"
+        }
+    ]
+}

@@ -1,0 +1,244 @@
+{
+    "components": {
+        "schemas": {
+            "NacidoRequest": {
+                "properties": {
+                    "apellido1": {
+                        "type": "string"
+                    },
+                    "apellido2": {
+                        "type": "string"
+                    },
+                    "colorPelo": {
+                        "type": "string"
+                    },
+                    "colorPiel": {
+                        "type": "string"
+                    },
+                    "direccion": {
+                        "type": "string"
+                    },
+                    "fechaNacimiento": {
+                        "format": "date",
+                        "type": "string"
+                    },
+                    "municipio": {
+                        "type": "string"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "provincia": {
+                        "type": "string"
+                    },
+                    "secuencial": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "sexo": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "PersonaDto": {
+                "properties": {
+                    "apellido1": {
+                        "type": "string"
+                    },
+                    "apellido2": {
+                        "type": "string"
+                    },
+                    "ci": {
+                        "type": "string"
+                    },
+                    "colorPelo": {
+                        "type": "string"
+                    },
+                    "colorPiel": {
+                        "type": "string"
+                    },
+                    "direccion": {
+                        "type": "string"
+                    },
+                    "fechaNacimiento": {
+                        "format": "date",
+                        "type": "string"
+                    },
+                    "municipio": {
+                        "type": "string"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "nucleoId": {
+                        "type": "string"
+                    },
+                    "provincia": {
+                        "type": "string"
+                    },
+                    "sexo": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            }
+        }
+    },
+    "info": {
+        "title": "OpenAPI definition",
+        "version": "v0"
+    },
+    "openapi": "3.0.1",
+    "paths": {
+        "/api/health": {
+            "get": {
+                "operationId": "health",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "health-controller"
+                ]
+            }
+        },
+        "/api/personas": {
+            "get": {
+                "operationId": "listar",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/PersonaDto"
+                                    },
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "persona-controller"
+                ]
+            }
+        },
+        "/api/personas/stats": {
+            "get": {
+                "operationId": "stats",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "object"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "stats-controller"
+                ]
+            }
+        },
+        "/api/personas/{ciPadre}/nacido": {
+            "post": {
+                "operationId": "registrarNacido",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ciPadre",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NacidoRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PersonaDto"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    }
+                },
+                "tags": [
+                    "persona-controller"
+                ]
+            }
+        },
+        "/api/personas/{ci}": {
+            "get": {
+                "operationId": "obtener",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ci",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PersonaDto"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "persona-controller"
+                ]
+            }
+        }
+    },
+    "servers": [
+        {
+            "description": "Ambiente de desarrollo",
+            "url": "http://172.24.36.4:8083"
+        },
+        {
+            "description": "Ambiente de produccion",
+            "url": "http://172.24.36.4:8083"
+        }
+    ]
+}

@@ -10,11 +10,10 @@ import java.util.Map;
 /**
  * App web cliente del servicio de perfil publicado por X-Road.
  *
- * <p>Sirve una consola web en {@code /} y un cliente genérico
- * ({@code POST /api/invoke}) para probar operaciones del servicio destino
- * mientras se cierra su OpenAPI. Cuando llegue la especificación, el
- * invocador genérico se sustituye por endpoints espejo tipados, como en
- * inscripciones-cliente y estadisticas-cliente.
+ * <p>La web consulta un perfil por CI e integra inicialmente tres
+ * servicios: personas (perfil base), núcleos (con el {@code nucleoId} de la
+ * persona) y deudas (con el CI). También espeja las operaciones de los tres
+ * servicios para probarlas desde la consola.
  *
  * <p>La configuración de despliegue se toma de un archivo externo
  * {@code perfil-service.yml} junto al JAR (o en {@code ./config/}), no de

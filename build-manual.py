@@ -245,6 +245,7 @@ def main():
              "--select-class", "cu.datys.perfil.cliente.ServicioApiClientTest",
              "--select-class", "cu.datys.perfil.cliente.config.ApiPropertiesTest",
              "--select-class", "cu.datys.perfil.cliente.config.TlsSupportTest",
+             "--select-class", "cu.datys.perfil.cliente.service.PerfilServiceTest",
              "--details=tree"], check=False)
     if r.returncode != 0:
         print("LAS PRUEBAS FALLARON", flush=True)

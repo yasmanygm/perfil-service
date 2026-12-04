@@ -8,7 +8,7 @@ group = 'cu.datys'
 // Versión del servicio: el JAR se nombra con ella (perfil-service-<version>.jar)
 // y se ve en la consola web, en GET /api/config y en el log de arranque.
 // Cada cambio funcional sube la menor; cada corrección, el parche. Ver CHANGELOG.md.
-version = '0.1.0'
+version = '1.0.0'
 description = 'Servicio cliente web de perfil para integración con servicios X-Road, con consola de pruebas'
 
 springBoot {

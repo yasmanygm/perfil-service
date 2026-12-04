@@ -1,0 +1,117 @@
+{
+    "components": {
+        "schemas": {
+            "Impuesto": {
+                "properties": {
+                    "id": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "impuesto": {
+                        "type": "string"
+                    },
+                    "tipoNegocio": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            }
+        }
+    },
+    "info": {
+        "title": "OpenAPI definition",
+        "version": "v0"
+    },
+    "openapi": "3.0.1",
+    "paths": {
+        "/api/deudas/{carnetIdentidad}": {
+            "get": {
+                "operationId": "consultar",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "carnetIdentidad",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "object"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "deuda-controller"
+                ]
+            }
+        },
+        "/api/health": {
+            "get": {
+                "operationId": "health",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "health-controller"
+                ]
+            }
+        },
+        "/api/impuestos": {
+            "get": {
+                "operationId": "listar",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/Impuesto"
+                                    },
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "tags": [
+                    "impuesto-controller"
+                ]
+            }
+        }
+    },
+    "servers": [
+        {
+            "description": "Ambiente de desarrollo",
+            "url": "http://172.24.36.4:7000"
+        },
+        {
+            "description": "Ambiente de produccion",
+            "url": "https://srv-bcc.gob.cu"
+        }
+    ]
+}
